@@ -1,8 +1,29 @@
 # RelayCode
 
-**Experimental Preview · v0.50.2 · Python 3.10+**
+[![PyPI](https://img.shields.io/pypi/v/relaycode-local)](https://pypi.org/project/relaycode-local/)
+[![Offline checks](https://github.com/sved07/RelayCode/actions/workflows/checks.yml/badge.svg)](https://github.com/sved07/RelayCode/actions/workflows/checks.yml)
+[![Python](https://img.shields.io/badge/Python-3.10%2B-blue)](https://pypi.org/project/relaycode-local/)
+[![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
+[![Release](https://img.shields.io/badge/release-v0.50.2-orange)](https://github.com/sved07/RelayCode/releases/tag/v0.50.2)
 
-RelayCode saves work between model calls. If a provider rate-limits a request, the router tries another eligible route. If no route is ready, the user can return to the same directory and resume from the last checkpoint. Planning and coding use different model preferences. Inference runs in the cloud.
+**An open-source terminal coding agent built around free-tier cloud inference, automatic model failover and resumable workflows.**
+
+RelayCode brings planning, coding, multi-agent orchestration and automated debugging into a single terminal interface. Bring your own provider API keys, select a model or let the router switch between eligible routes when requests fail or quotas are exhausted.
+
+**Experimental preview · v0.50.2** — designed for experimentation, not unattended production use. Free-tier availability and account charges depend on your providers.
+
+[Install from PyPI](https://pypi.org/project/relaycode-local/) · [Download release](https://github.com/sved07/RelayCode/releases/tag/v0.50.2) · [Report an issue](https://github.com/sved07/RelayCode/issues)
+
+## Features
+
+- **Multi-provider inference:** Groq, OpenRouter, NVIDIA and Hugging Face, with eligible model discovery and manual model selection.
+- **Automatic failover:** model and provider cooldowns, quota-aware routing and resumable checkpoints.
+- **Planning and coding modes:** read-only planning followed by implementation with configurable approvals.
+- **Multi-agent orchestration:** dependency-aware task splitting, staged edits and coordinated validation.
+- **Automated debugging:** transactional repair attempts, test execution and regression detection.
+- **Persistent project context:** SQLite checkpoints, `agents.md` handoffs and reusable skills.
+- **Secure onboarding:** native OS credential storage through Python keyring, hidden key entry and saved provider preferences.
+- **Offline verification:** scripted demonstrations, packaged self-tests and benchmark diagnostics.
 
 ## Install once
 
@@ -131,13 +152,33 @@ The router consults model preferences and cooldowns before each attempt. If ever
 
 The session database under `~/.relaycode` holds detailed checkpoints. The project's `agents.md` contains a shorter handoff. Copying project files alone does not transfer a resumable session.
 
-## Evidence and limitations
+## Verification and limitations
+
+Release v0.50.2 verification:
+
+| Check | Result |
+| --- | --- |
+| Development regression suite | 477/477 passed |
+| Packaged offline self-tests | 331/331 passed |
+| GitHub Actions | 6/6 jobs passed (Ubuntu and macOS; Python 3.10, 3.12 and 3.14) |
+| Public PyPI installation | pipx installation verified on macOS with Python 3.15.3 |
+| Installed self-test runtime | 14.159 seconds on the author's MacBook Air |
+| Native credential persistence | All four provider keys retrieved on macOS after clearing the corresponding environment variables |
+| Live inference smoke tests | Four routes verified across Groq and NVIDIA |
+
+The live smoke test discovered ten routes: four passed, two failed (HTTP 429 and HTTP 404), and four were skipped during provider cooldown. Hugging Face returned no eligible free models. These are observations from the release validation, not a guarantee of current availability. Native Windows and Linux credential stores have not yet been verified live. Offline tests and short inference probes do not establish end-to-end autonomous coding performance or zero billing.
+
+### Historical autonomous coding evaluation
 
 In the earlier mixed v0.46–v0.47 diagnostic run, two of five projects completed. The job queue and limiter each passed eight generated tests and eight independent checks. Additional testing exposed queue ordering and migration defects. Three projects paused. Across 65 attempts, 44 supplied usage and 21 were rate-limited. The run qualified **0/5** under the scoring rules. These are historical results. No live v0.50 score is claimed.
 
 Generated assertions can disagree with the task. Static review can miss defects or flag valid code. The five benchmark tasks are public regression fixtures. Passing scripted tests does not establish autonomous coding reliability.
 
 Inspect existing results offline with `relaycode --benchmark diagnose DIRECTORY`. A new live evaluation uses `relaycode --benchmark fresh --approvals all DIRECTORY` in an empty directory. Add the Groq flag only if appropriate. Benchmarks default to shell approvals when no approval option is specified. They can run generated code and consume provider requests.
+
+## Contributing
+
+Bug reports, reproducible test cases and focused pull requests are welcome. Include the RelayCode version, OS, Python version, reproduction steps and sanitized diagnostics. Never include API keys, private source code or confidential session logs. See [SECURITY.md](SECURITY.md) for security reporting and operational limitations.
 
 ## Development
 
