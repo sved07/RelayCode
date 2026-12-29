@@ -1,3 +1,4 @@
+from relaycode._checks.loopback501 import LOOPBACK
 import unittest
 from unittest.mock import patch
 import test_recovery
@@ -5,7 +6,7 @@ from relaycode import direct,httpcheck as h,trials,quota
 from relaycode.swarm import Swarm
 from relaycode.project import digest
 
-SERVER="""import threading,json
+SERVER=LOOPBACK+"""import threading,json
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 class H(BaseHTTPRequestHandler):
     def do_GET(self):
@@ -14,8 +15,8 @@ class H(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(b'{"error":"missing"}')
 def run_server(host,port):
-    server=ThreadingHTTPServer((host,port),H)
-    threading.Thread(target=server.serve_forever,daemon=True).start()
+    server=LocalThreadingHTTPServer((host,port),H)
+    threading.Thread(target=server.serve_forever,kwargs={"poll_interval":0.02},daemon=True).start()
     return server
 """
 PLAN={"env":"TEMP_DB_PATH","checks":[["GET","/x",None,404,{"error":"missing"}]]}
@@ -61,3 +62,23 @@ class HTTP(unittest.TestCase):
         self.assertFalse(trials.trial(team,files,base,{"server.py":SERVER.replace("404","409")},"test"))
         self.assertIn("Lost HTTP",self.log.getvalue())
         self.assertEqual((self.root/"server.py").read_text(),SERVER)
+
+    def test_numeric_bind_without_dns(self):
+        namespace = {}
+        exec(LOOPBACK, namespace)
+        with patch("socket.getfqdn", side_effect=AssertionError("unexpected reverse lookup")):
+            for name in ("LocalHTTPServer", "LocalThreadingHTTPServer"):
+                with self.subTest(server=name):
+                    with namespace[name](("127.0.0.1", 0), object) as srv:
+                        self.assertEqual(srv.server_name, "127.0.0.1")
+                        self.assertGreater(srv.server_port, 0)
+                        self.assertEqual(srv.server_port, srv.socket.getsockname()[1])
+
+    def test_timeout_reports_last_http_stage(self):
+        import subprocess
+        for stage in ("import", "startup", "request", "shutdown"):
+            stderr = b"" if stage == "import" else ("__HTTP_STAGE__"+stage+"\n").encode()
+            timeout = subprocess.TimeoutExpired("probe", 25, stderr=stderr)
+            with patch.object(h.subprocess, "run", side_effect=timeout):
+                with self.assertRaisesRegex(ValueError, "25 seconds during "+stage):
+                    h.check(Swarm(self.a), {"server.py":SERVER.encode()}, PLAN, "baseline")

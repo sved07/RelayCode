@@ -44,7 +44,7 @@ def request(provider, body=None):
     url = BASE[provider] + ("/models" if body is None else "/chat/completions")
     headers = {"Authorization": "Bearer " + os.environ[KEYS[provider]],
                "Content-Type": "application/json", "Accept": "application/json",
-               "User-Agent": "RelayCode/0.50.0"}
+               "User-Agent": "RelayCode/0.50.1"}
     if body and body.get("stream"):
         headers["Accept"]="text/event-stream"
     req = http.Request(url, None if body is None else json.dumps(body).encode(), headers)

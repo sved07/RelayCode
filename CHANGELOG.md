@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.50.1 · HTTP fixture compatibility
+
+- Offline HTTP fixtures bind directly to the numeric loopback address and keep real ephemeral ports. This removes a hostname lookup that could stall server startup.
+- Integration timeouts stop acceptance with a short error. HTTP timeouts identify the last observed stage. The 25-second subprocess limit remains in place.
+- Updated CI actions for Node 24. The Ubuntu and macOS matrix still covers Python 3.10, 3.12 and 3.14.
+
 ## 0.50.0 · Experimental Preview
 
 - Adopted Apache-2.0 for RelayCode.

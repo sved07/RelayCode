@@ -51,10 +51,12 @@ p=json.load(sys.stdin)
 os.environ[p["env"]]=os.path.abspath("probe.sqlite")
 sys.path.insert(0,os.getcwd())
 from server import run_server
+print("__HTTP_STAGE__startup",file=sys.stderr,flush=True)
 srv=run_server(host="127.0.0.1",port=0)
 results=[]
 try:
     for row in p["checks"]:
+        print("__HTTP_STAGE__request",file=sys.stderr,flush=True)
         method,path,body,status=row[:4]
         conn=http.client.HTTPConnection("127.0.0.1",srv.server_address[1],timeout=2)
         try:
@@ -72,6 +74,7 @@ try:
             results.append(type(exc).__name__)
         finally: conn.close()
 finally:
+    print("__HTTP_STAGE__shutdown",file=sys.stderr,flush=True)
     srv.shutdown()
     srv.server_close()
 print("\n__HTTP37__"+json.dumps(results))
@@ -94,7 +97,14 @@ def check(team,files,plan,label):
         try:
             proc=subprocess.run([sys.executable,"-I","-B","-c",script],cwd=td,env=env,input=json.dumps(plan),capture_output=True,text=True,timeout=25)
         except subprocess.TimeoutExpired as exc:
-            raise ValueError("HTTP checks timed out during startup, a request or shutdown") from exc
+            output=exc.stderr or b""
+            if isinstance(output,bytes):
+                output=output.decode(errors="replace")
+            stage="import"
+            for line in output.splitlines():
+                if line in ("__HTTP_STAGE__startup","__HTTP_STAGE__request","__HTTP_STAGE__shutdown"):
+                    stage=line.removeprefix("__HTTP_STAGE__")
+            raise ValueError(f"HTTP checks timed out after 25 seconds during {stage}") from None
         if proc.returncode or "\n__HTTP37__" not in proc.stdout:
             raise ValueError("HTTP probe failed • "+clean(proc.stderr[-300:]))
         results=json.loads(proc.stdout.rsplit("\n__HTTP37__",1)[1])

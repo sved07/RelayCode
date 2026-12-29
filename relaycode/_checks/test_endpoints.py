@@ -1,3 +1,4 @@
+from relaycode._checks.loopback501 import LOOPBACK
 import unittest
 import test_recovery
 from relaycode import coordination,quota,scheduler,endpoints
@@ -74,7 +75,7 @@ class Endpoints(unittest.TestCase):
         self.tx.assert_not_called()
 
     def test_loopback(self):
-        source=b"""
+        source=LOOPBACK.encode()+b"""
 import http.client, threading
 from http.server import BaseHTTPRequestHandler,HTTPServer
 class Handler(BaseHTTPRequestHandler):
@@ -82,9 +83,9 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(200 if self.path=='/books/2' else 404)
         self.end_headers()
 def handle_request(method,path):
-    with HTTPServer(('127.0.0.1',0),Handler) as server:
+    with LocalHTTPServer(('127.0.0.1',0),Handler) as server:
         server.timeout=3
-        thread=threading.Thread(target=server.handle_request)
+        thread=threading.Thread(target=server.handle_request,daemon=True)
         thread.start()
         conn=http.client.HTTPConnection(*server.server_address, timeout=3)
         try:
@@ -92,9 +93,19 @@ def handle_request(method,path):
             status=conn.getresponse().status
         finally:
             conn.close()
-            thread.join()
+            thread.join(timeout=4)
+            if thread.is_alive(): raise RuntimeError("Loopback worker did not exit")
         return status,{}
 """
         t=self.team()
         self.assertFalse(coordination.probe(t,{"api.py":source},["api.py"],[row("GET","/books/2")]))
         self.assertIn("Outcome disagrees",coordination.probe(t,{"api.py":source},["api.py"],[row("GET","/wrong")]))
+
+    def test_probe_timeout_blocks_acceptance(self):
+        import subprocess
+        from unittest.mock import patch
+        team = self.team()
+        error = subprocess.TimeoutExpired("probe", 25)
+        with patch.object(coordination.subprocess, "run", side_effect=error):
+            with self.assertRaisesRegex(ValueError, "Integration probe timed out after 25 seconds"):
+                coordination.probe(team, {"api.py": b"pass"}, ["api.py"], [])

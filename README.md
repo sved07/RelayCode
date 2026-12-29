@@ -1,6 +1,6 @@
 # RelayCode
 
-**Experimental Preview · v0.50.0 · Python 3.10+**
+**Experimental Preview · v0.50.1 · Python 3.10+**
 
 RelayCode saves work between model calls. If a provider rate-limits a request, the router tries another eligible route. If no route is ready, the user can return to the same directory and resume from the last checkpoint. Planning and coding use different model preferences. Inference runs in the cloud.
 
@@ -9,9 +9,9 @@ RelayCode saves work between model calls. If a provider rate-limits a request, t
 From the download directory on macOS or Linux, run the ZIP directly with Python. No installation or provider key is required for the scripted demo.
 
 ```sh
-python3 RelayCode-v0.50.0.zip --version
-python3 RelayCode-v0.50.0.zip --demo
-python3 RelayCode-v0.50.0.zip --self-test
+python3 RelayCode-v0.50.1.zip --version
+python3 RelayCode-v0.50.1.zip --demo
+python3 RelayCode-v0.50.1.zip --self-test
 ```
 
 The demo simulates a rate limit, switches providers and writes a file in a temporary directory. The self-test includes local loopback servers and subprocesses.
@@ -23,11 +23,11 @@ Use a dedicated environment to keep RelayCode separate from the project it edits
 ```sh
 python3 -m venv "$HOME/.venvs/relaycode"
 source "$HOME/.venvs/relaycode/bin/activate"
-python -m pip install --upgrade "$HOME/Downloads/relaycode_local-0.50.0-py3-none-any.whl"
+python -m pip install --upgrade "$HOME/Downloads/relaycode_local-0.50.1-py3-none-any.whl"
 relaycode --version
 ```
 
-In a new terminal, repeat the activation line or use the absolute path to the installed command. To build from the source ZIP, run `python -m pip install ./RelayCode-v0.50.0.zip`.
+In a new terminal, repeat the activation line or use the absolute path to the installed command. To build from the source ZIP, run `python -m pip install ./RelayCode-v0.50.1.zip`.
 
 ## Connect a provider
 
@@ -149,7 +149,7 @@ Inspect existing results offline with `relaycode --benchmark diagnose DIRECTORY`
 ```sh
 python3 -m unittest discover -s relaycode/_checks
 python3 tools/package.py
-python3 dist/RelayCode-v0.50.0.zip --self-test
+python3 dist/RelayCode-v0.50.1.zip --self-test
 ```
 
 The source ZIP includes the build script, packaged tests and CI workflow. See [CHANGELOG.md](CHANGELOG.md) for changes. RelayCode is licensed under [Apache-2.0](LICENSE). Model weights and provider services have separate terms.

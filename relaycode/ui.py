@@ -37,7 +37,7 @@ def note(s):
     print(textwrap.fill(clean(str(s)).replace("\n"," ").strip(),width=width(),initial_indent="  ",subsequent_indent="  "))
 
 def header(root):
-    title("RelayCode","v0.50.0")
+    title("RelayCode","v0.50.1")
     note(root)
     note("Enabled providers may receive tasks, notes, tool output and skills.")
     note("Local history includes prompts and excerpts. Commands run with your privileges.")

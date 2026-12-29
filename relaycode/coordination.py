@@ -290,9 +290,15 @@ def probe(team,files,modules,examples):
         if env_keys and len(modules)>1:
             groups=[[f] for f in modules]
         for group in groups:
-            result=subprocess.run([sys.executable,"-I","-B","-c",PROBE],input=json.dumps(dict(modules=group,db_env=env_keys,examples=examples,initialize=initialize,fields=sorted(endpoints.FIELDS))).encode(),
-            cwd=tmp,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=25,
-            env={k:v for k,v in os.environ.items() if k in ("PATH","HOME","LANG","TMPDIR","VIRTUAL_ENV")})
+            try:
+                result=subprocess.run(
+                    [sys.executable,"-I","-B","-c",PROBE],
+                    input=json.dumps(dict(modules=group,db_env=env_keys,examples=examples,
+                                          initialize=initialize,fields=sorted(endpoints.FIELDS))).encode(),
+                    cwd=tmp,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=25,
+                    env={k:v for k,v in os.environ.items() if k in ("PATH","HOME","LANG","TMPDIR","VIRTUAL_ENV")})
+            except subprocess.TimeoutExpired:
+                raise ValueError("Integration probe timed out after 25 seconds during imports or acceptance checks") from None
             if result.returncode or not result.stdout.rstrip().endswith(b"__RELAY_CHECKED__"):
                 if b"ValueError: FIXTURE_BLOCKED " in result.stdout:
                     detail=result.stdout.rsplit(b"ValueError: FIXTURE_BLOCKED ",1)[1].decode(errors="replace")

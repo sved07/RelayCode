@@ -1,3 +1,4 @@
+from relaycode._checks.loopback501 import LOOPBACK
 import json
 import shutil
 import subprocess
@@ -12,7 +13,7 @@ from relaycode.quality import check_test,fixture_change,decode_object
 from relaycode.verification import observe
 from relaycode.router import BIG
 
-SERVER="""import unittest
+SERVER=LOOPBACK+"""import unittest
 from http.server import ThreadingHTTPServer,BaseHTTPRequestHandler
 from http.client import HTTPConnection
 from threading import Thread
@@ -20,7 +21,7 @@ from threading import Thread
 class Integration(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.server=ThreadingHTTPServer(("127.0.0.1",0),BaseHTTPRequestHandler)
+        cls.server=LocalThreadingHTTPServer(("127.0.0.1",0),BaseHTTPRequestHandler)
         cls.addClassCleanup(cls.server.server_close)
         cls.port = 0
         if cls.port==0:
