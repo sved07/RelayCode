@@ -3,10 +3,10 @@ from pathlib import Path
 from zipfile import ZipFile, ZIP_DEFLATED
 
 root = Path(__file__).resolve().parents[1]
-target = root / "dist" / "RelayCode-v0.50.1.zip"
+target = root / "dist" / "RelayCode-v0.50.2.zip"
 target.parent.mkdir(exist_ok=True)
 paths = [root / name for name in (
-    "__main__.py", "README.md", "SECURITY.md", "RELEASE.md", "CHANGELOG.md", "pyproject.toml",
+    "MANIFEST.in", "__main__.py", "README.md", "SECURITY.md", "RELEASE.md", "CHANGELOG.md", "pyproject.toml",
     ".gitignore", "tools/package.py", ".github/workflows/checks.yml",
 )]
 if (root / "LICENSE").exists():

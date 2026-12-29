@@ -37,7 +37,7 @@ def note(s):
     print(textwrap.fill(clean(str(s)).replace("\n"," ").strip(),width=width(),initial_indent="  ",subsequent_indent="  "))
 
 def header(root):
-    title("RelayCode","v0.50.1")
+    title("RelayCode","v0.50.2")
     note(root)
     note("Enabled providers may receive tasks, notes, tool output and skills.")
     note("Local history includes prompts and excerpts. Commands run with your privileges.")
@@ -188,7 +188,7 @@ def dashboard(team,details=False):
 SECTIONS={
 "work":[("/plan TASK","Explore and plan"),("/code TASK","Implement changes"),("/swarm TASK","Delegate work"),("/resume","Continue paused work"),("/status","Show progress"),("/test","Run unittest"),("/diff","Show last edit"),("/undo","Revert last edit"),("/cancel","Cancel current task")],
 "swarm":[("/swarm audit","Local contract audit"),("/swarm diagnose","Offline failure diagnosis"),("/swarm agents","Assignments and cooldowns"),("/swarm retry FILE","Unblock a repeated failure"),("/swarm checks","Saved findings"),("/swarm review","New review"),("/swarm checkpoint","Back up files"),("/swarm debug 1|2","Debugger count"),("/swarm repairs","Show local and model limits"),("/swarm repairs local +5","Add local trials"),("/swarm repairs model +5","Add model trials"),("/swarm calls N","Diagnosis limit per resume"),("/swarm discard","Drop staged and queued edits")],
-"setup":[("/settings","Choose approvals"),("/models","List stable route IDs"),("/model","Choose a number or exact name"),("/probe","Check one model, provider or all"),("/ask","Plain text without tools"),("/limits","Check wait times"),("/doctor","Check providers"),("/refresh","Refresh providers"),("/usage","Session usage"),("/skills","Approved skills"),("/memory","Read project notes"),("/exit","Save and quit")]}
+"setup":[("/keys","Manage saved provider keys"),("/settings","Choose approvals"),("/models","List stable route IDs"),("/model","Choose a number or exact name"),("/probe","Check one model, provider or all"),("/ask","Plain text without tools"),("/limits","Check wait times"),("/doctor","Check providers"),("/refresh","Refresh providers"),("/usage","Session usage"),("/skills","Approved skills"),("/memory","Read project notes"),("/exit","Save and quit")]}
 
 def help_view(arg,full):
     if arg=="all":

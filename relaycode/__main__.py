@@ -13,10 +13,11 @@ from .router import Router
 from .actions import decode
 from .checkpoint import signature, OPTIONS, load_policy, configure, checklist, duplicate, record_success
 from .terminal import paint, shortcuts
-from . import ui, probes
+from . import ui, probes, credentials
 from .verification import observe, outstanding, targets, missing_files
 
 HELP = """
+/keys   Manage saved credentials
 /menu   /help [work|swarm|setup|all]   /agents   /failures   /verbose on|off
 /swarm retry FILE   /swarm audit   /swarm rejected   /swarm diagnose   /swarm rule name=behavior   /swarm debug 1|2   /swarm calls N   /swarm contracts   /swarm discard
 /swarm planning N   /swarm blueprint   /swarm schema   /swarm http [library|file]   /swarm pair CALLER.py DEPENDENCY.py   /swarm reconcile   /swarm stabilize   /swarm preflight   /swarm match N exact|contains|allow FIELD:TYPE   /swarm default table.column INTEGER\n/swarm interfaces FILE   /swarm fixture N JSON_ARRAY   /swarm examples   /swarm example N JSON_ARRAY
@@ -509,11 +510,22 @@ class Agent:
                                        dict(role="user",content=clean(question))],agent=False)
                 if reply:print(clean(reply))
                 continue
+            if cmd=="/keys":
+                if arg:
+                    print("Use /keys alone. Enter secrets only at the hidden prompt.")
+                    continue
+                try:
+                    credentials.manage()
+                except (EOFError, KeyboardInterrupt):
+                    print("Key management stopped.")
+                credentials.apply_flags(self.r)
+                self.r.refresh()
+                continue
             if cmd=="/doctor":
                 from .router import KEYS
                 self.r.refresh()
                 for provider,key in KEYS.items():
-                    print(provider, "key present" if os.getenv(key) else "key missing",
+                    print(provider, "key present" if credentials.token(provider) else "key missing",
                           sum(p==provider for p,m in self.r.routes),"discovered •",
                           sum(p==provider and not self.r.wait(p,m) for p,m in self.r.active()),"eligible routes")
                 print("Catalog check only. Use /models to view routes.")
@@ -594,7 +606,11 @@ def demo():
 
 
 def main():
-    parser=argparse.ArgumentParser(description="RelayCode • free-route terminal agent")
+    if len(sys.argv)>1 and sys.argv[1] in ("setup","config","logout"):
+        return credentials.command(sys.argv[1],sys.argv[2:])
+    parser=argparse.ArgumentParser(description="RelayCode • free-route terminal agent",
+        epilog="Provider management: relaycode setup [provider], relaycode config, relaycode logout [provider|all]. Use ./setup for a directory named setup.")
+    parser.add_argument("--no-keyring", action="store_true", help="Ignore OS credentials for this session")
     from . import __version__
     parser.add_argument("--version",action="version",version="RelayCode "+__version__)
     parser.add_argument("--approvals",choices=tuple(OPTIONS),help="Set and persist project approvals before startup")
@@ -618,9 +634,10 @@ def main():
     if args.probe is not None:
         if args.benchmark or args.self_test or args.demo or args.swarm_demo or args.http_check:
             parser.error("Use --probe separately.")
-        r=Router({},args.groq_free,nvidia_free=args.nvidia_free)
         from .router import KEYS
         if args.probe not in (*KEYS,"all"):parser.error("Choose a provider or all.")
+        credentials.start(args,only=args.probe)
+        r=Router({},args.groq_free,nvidia_free=args.nvidia_free)
         r.refresh(only=args.probe)
         try:ok=probes.run(r,args.probe)
         except ValueError as exc:parser.error(str(exc))
@@ -628,6 +645,8 @@ def main():
         return
     if args.benchmark:
         os.umask(0o077)
+        if args.benchmark not in ("list","audit","report","diagnose") and not (args.bench_check or args.bench_recover):
+            credentials.start(args)
         try:return benchmark.main(args,Agent,confirm)
         except (ValueError,OSError,KeyError,TypeError) as exc:parser.error(clean(str(exc)))
         except (KeyboardInterrupt,EOFError):print("Benchmark stopped.");return
@@ -637,7 +656,7 @@ def main():
         print("RelayCode • offline verification with scripted replies and temporary projects",flush=True)
         # Use bundled modules in ZIPs and installed wheels, independent of cwd.
         sys.path.insert(0,os.path.join(os.path.dirname(__file__),"_checks"))
-        suite=unittest.defaultTestLoader.loadTestsFromNames(["test_probes492","test_providers491","test_safety49","test_evidence48","test_recovery47","test_reliability46","test_fresh45","test_release44","test_gate43","test_child42","test_drafts41","test_benchmark40","test_reconcile39","test_paired38","test_http37","test_lifecycle36","test_assertions35","test_fixture34","test_coord33","test_sqlschema","test_adapters","test_endpoints","test_recovery29","test_guard","test_intent","test_batches","test_planner","test_focused","test_linkage","test_finance","test_architecture","test_testfix","test_diagnostics","test_rounds","test_direct","test_semantic"])
+        suite=unittest.defaultTestLoader.loadTestsFromNames(["test_credentials502","test_probes492","test_providers491","test_safety49","test_evidence48","test_recovery47","test_reliability46","test_fresh45","test_release44","test_gate43","test_child42","test_drafts41","test_benchmark40","test_reconcile39","test_paired38","test_http37","test_lifecycle36","test_assertions35","test_fixture34","test_coord33","test_sqlschema","test_adapters","test_endpoints","test_recovery29","test_guard","test_intent","test_batches","test_planner","test_focused","test_linkage","test_finance","test_architecture","test_testfix","test_diagnostics","test_rounds","test_direct","test_semantic"])
         from .router import KEYS
         with patch.dict(os.environ,{k:"" for k in KEYS.values()}):
             result=unittest.TextTestRunner(verbosity=1).run(suite)
@@ -664,6 +683,7 @@ def main():
         ui.note("Approvals   "+OPTIONS[policy])
         if policy=="all" and not confirm("Create/update agents.md here and enable provider handoffs?"):
             return
+        credentials.start(args,wizard=True)
         p=Project(root)
         router=Router(p.state["cooldown"],args.groq_free,nvidia_free=args.nvidia_free)
         router.refresh()

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.50.2 · Provider onboarding
+
+- Added first-run setup, config, logout and /keys.
+- Added OS credential storage and per-key free access confirmation with an environment-only mode.
+- Documented pipx installation and upgrades.
+
 ## 0.50.1 · HTTP fixture compatibility
 
 - Offline HTTP fixtures bind directly to the numeric loopback address and keep real ephemeral ports. This removes a hostname lookup that could stall server startup.

@@ -1,0 +1,2 @@
+include __main__.py CHANGELOG.md RELEASE.md SECURITY.md .gitignore MANIFEST.in
+include tools/package.py .github/workflows/checks.yml

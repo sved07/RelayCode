@@ -20,8 +20,8 @@ BASE = {
     "hf": "https://router.huggingface.co/v1",
     "openrouter": "https://openrouter.ai/api/v1",
 }
-KEYS = {"groq": "GROQ_API_KEY", "hf": "HF_TOKEN", "openrouter": "OPENROUTER_API_KEY",
-        "nvidia":"NVIDIA_API_KEY"}
+from .credentials import KEYS as PROVIDERS, token, redact as redact_saved
+KEYS = {p: PROVIDERS[p] for p in ("groq", "hf", "openrouter", "nvidia")}
 BIG, SMALL = "openai/gpt-oss-120b", "openai/gpt-oss-20b"
 CODER = "Qwen/Qwen3-Coder-Next"
 HF = [CODER, "Qwen/Qwen3-Coder-480B-A35B-Instruct", "Qwen/Qwen3.5-397B-A17B", BIG, SMALL]
@@ -42,9 +42,9 @@ class NoRedirect(http.HTTPRedirectHandler):
 
 def request(provider, body=None):
     url = BASE[provider] + ("/models" if body is None else "/chat/completions")
-    headers = {"Authorization": "Bearer " + os.environ[KEYS[provider]],
+    headers = {"Authorization": "Bearer " + token(provider),
                "Content-Type": "application/json", "Accept": "application/json",
-               "User-Agent": "RelayCode/0.50.1"}
+               "User-Agent": "RelayCode/0.50.2"}
     if body and body.get("stream"):
         headers["Accept"]="text/event-stream"
     req = http.Request(url, None if body is None else json.dumps(body).encode(), headers)
@@ -154,7 +154,7 @@ class Router:
         self.routes.clear()
         for p, key in KEYS.items():
             if only not in ("all",p):continue
-            if not os.getenv(key):
+            if not token(p):
                 continue
             if not self.enabled(p):
                 print(f"{p} skipped. Confirm unbilled access with --{p}-free.")
@@ -284,7 +284,7 @@ class Router:
                         error = json.loads(exc.read(16384)).get("error", {})
                         # Only expose structured error identifiers, never echoed prompts.
                         detail = " ".join(str(error.get(k, "")) for k in ("type", "code", "param"))
-                        detail = re.sub(r"[^a-zA-Z0-9_. -]", "", detail)[:160]
+                        detail = re.sub(r"[^a-zA-Z0-9_. -]", "", redact_saved(detail))[:160]
                         for key in KEYS.values():
                             if os.getenv(key):
                                 detail = detail.replace(os.environ[key], "[hidden]")

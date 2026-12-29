@@ -13,6 +13,8 @@ CREDENTIAL = re.compile(
 
 
 def redact(text):
+    from .credentials import redact as redact_saved
+    text = redact_saved(text)
     for key in ("GROQ_API_KEY", "HF_TOKEN", "OPENROUTER_API_KEY", "GEMINI_API_KEY", "NVIDIA_API_KEY"):
         value = os.getenv(key)
         if value:

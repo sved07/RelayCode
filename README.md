@@ -1,58 +1,69 @@
 # RelayCode
 
-**Experimental Preview · v0.50.1 · Python 3.10+**
+**Experimental Preview · v0.50.2 · Python 3.10+**
 
 RelayCode saves work between model calls. If a provider rate-limits a request, the router tries another eligible route. If no route is ready, the user can return to the same directory and resume from the last checkpoint. Planning and coding use different model preferences. Inference runs in the cloud.
+
+## Install once
+
+Use Python 3.10+ and [pipx](https://pipx.pypa.io/) for an isolated CLI. On macOS with Homebrew, run `brew install pipx` and `pipx ensurepath`, then open a new terminal.
+
+```sh
+pipx install relaycode-local
+relaycode setup
+mkdir -p "$HOME/relay-playground"
+cd "$HOME/relay-playground"
+relaycode
+```
+
+Already installed with pipx? Use `pipx upgrade relaycode-local`. If upgrading a virtual environment, activate it and run `python -m pip install --upgrade relaycode-local`. Remove any old shell function named relaycode that shadows the installed program. Use `type -a relaycode` to check your shell.
+
+## Connect providers
+
+Run `relaycode setup` from any directory or accept setup during your first interactive session without keys. Select one or more providers by name or number. Enter keys at the hidden prompt. You can also explicitly import an existing environment variable. Setup does not contact inference providers. Use `/probe all` to test live access after opening a project.
+
+| Command | Purpose |
+| --- | --- |
+| `relaycode setup groq` | Add or replace one key |
+| `relaycode config` | See sources and manage saved providers without displaying keys |
+| `relaycode logout nvidia` | Confirm removal of one saved key |
+| `relaycode logout all` | Confirm removal of all saved keys on this device |
+| `/keys` | Manage credentials in a running session and refresh catalogs |
+| `relaycode --no-keyring .` | Ignore saved keys and use environment variables only |
+
+Settings apply across projects for this OS user. Credential storage requires a working native backend through Python keyring. RelayCode uses macOS Keychain, Windows Credential Manager or Linux Secret Service with a KWallet fallback when available. Linux may require a desktop session, an unlocked keyring and D-Bus bindings. Without secure storage, use the environment. The standalone ZIP requires keyring installed in its interpreter for saving keys. Demo and offline tests work without it.
+
+**Environment variables take priority**, even when a saved key is disabled or removed. Unset old variables and restart if they override your selection. Groq and NVIDIA require explicit confirmation of unbilled access for each saved key. A different environment key requires its own flag. Only confirm after checking your account. RelayCode cannot enforce a spending cap or guarantee free quota.
+
+| Setup name | Environment variable | Access |
+| --- | --- | --- |
+| groq | GROQ_API_KEY | Saved confirmation or `--groq-free` |
+| nvidia | NVIDIA_API_KEY | Saved confirmation or `--nvidia-free` |
+| openrouter | OPENROUTER_API_KEY | Selected free endpoints with zero listed prices |
+| hf | HF_TOKEN | Selected explicitly free live endpoints with zero listed prices |
+
+For an environment-only Groq session in macOS zsh, use a hidden prompt.
+
+```zsh
+read -rs 'GROQ_API_KEY?Groq key> '
+echo
+export GROQ_API_KEY
+relaycode --no-keyring --groq-free .
+```
+
+Run `relaycode` from your project directory or supply an existing folder. Use `./setup`, `./config` or `./logout` for folders with command names. Start in a disposable workspace. **Generated programs and tests run unsandboxed with your account's privileges.** See [SECURITY.md](https://github.com/sved07/RelayCode/blob/main/SECURITY.md). Enabled providers may receive prompts, code, notes, command output and skills.
 
 ## Try it offline
 
 From the download directory on macOS or Linux, run the ZIP directly with Python. No installation or provider key is required for the scripted demo.
 
 ```sh
-python3 RelayCode-v0.50.1.zip --version
-python3 RelayCode-v0.50.1.zip --demo
-python3 RelayCode-v0.50.1.zip --self-test
+python3 RelayCode-v0.50.2.zip --version
+python3 RelayCode-v0.50.2.zip --demo
+python3 RelayCode-v0.50.2.zip --self-test
 ```
 
 The demo simulates a rate limit, switches providers and writes a file in a temporary directory. The self-test includes local loopback servers and subprocesses.
-
-## Install the terminal command
-
-Use a dedicated environment to keep RelayCode separate from the project it edits. The runtime uses the Python standard library. Installation may download Python build tools.
-
-```sh
-python3 -m venv "$HOME/.venvs/relaycode"
-source "$HOME/.venvs/relaycode/bin/activate"
-python -m pip install --upgrade "$HOME/Downloads/relaycode_local-0.50.1-py3-none-any.whl"
-relaycode --version
-```
-
-In a new terminal, repeat the activation line or use the absolute path to the installed command. To build from the source ZIP, run `python -m pip install ./RelayCode-v0.50.1.zip`.
-
-## Connect a provider
-
-Start in a disposable workspace. **Generated programs and tests run unsandboxed with your account's privileges.** Read [SECURITY.md](SECURITY.md) before enabling automation. Enabled providers may receive task text, code excerpts, project notes, command output and skills.
-
-Use one or more keys from your local environment. Keep keys out of prompts, source files, shell history and screenshots.
-
-| Variable | Eligibility |
-| --- | --- |
-| `OPENROUTER_API_KEY` | Selected free model IDs with zero reported pricing |
-| `GROQ_API_KEY` | Selected GPT-OSS and Qwen models with explicit `--groq-free` confirmation |
-| `NVIDIA_API_KEY` | Selected NIM developer endpoints with `--nvidia-free` |
-| `HF_TOKEN` | Selected models with an explicitly free, live provider and zero reported prices |
-
-The provider catalog can yield no eligible models. RelayCode cannot verify account billing, guarantee a free quota or determine a model's license from price. Check your provider account and model terms. Only pass `--groq-free` for an unbilled free organization.
-
-For macOS zsh, this example reads a Groq key without echoing it or putting its value in the command history.
-
-```zsh
-read -rs 'GROQ_API_KEY?Groq key> '
-echo
-export GROQ_API_KEY
-mkdir -p "$HOME/relay-playground"
-relaycode --approvals all --groq-free "$HOME/relay-playground"
-```
 
 ### Verify a provider
 
@@ -61,22 +72,6 @@ Direct Google AI Studio support has been removed. Drop `--google-free` from laun
 Use `/probe nvidia`, `/probe 3` or `/probe all` to check catalog entries. Each attempted route receives only a fixed OK prompt with no fallback. Probes use real quota. Success verifies a short reply only. For standalone diagnostics, run `relaycode --nvidia-free --probe nvidia`. A nonzero exit means the check was incomplete or unsuccessful.
 
 Route numbers stay assigned for the session. Select by number with `/model 3` or `/models 3`, by exact model ID, or by `/model PROVIDER MODEL`. Use `/ask Explain binary search in three sentences.` for a text answer without agent tools.
-
-### NVIDIA
-
-Confirm free developer access and data terms with [NVIDIA Build](https://build.nvidia.com/) before enabling NVIDIA.
-
-Enter the key at the hidden zsh prompt.
-
-```zsh
-read -rs 'NVIDIA_API_KEY?NVIDIA key> '
-echo
-export NVIDIA_API_KEY
-mkdir -p "$HOME/relay-playground"
-relaycode --approvals all --nvidia-free "$HOME/relay-playground"
-```
-
-Add `--groq-free` to include a free Groq organization. OpenRouter and Hugging Face use their existing variables. The new flags are per launch. Omit the flag to disable its provider, including catalog requests. Keys are read from the environment. Restart after setting them.
 
 Use `/doctor` for catalog counts and `/models` for exact names. Select a preference with `/model N`. The catalog is not a guarantee of successful generation. Availability, quotas and data terms depend on the provider. Each enabled provider may receive project data on handoff.
 
@@ -149,7 +144,7 @@ Inspect existing results offline with `relaycode --benchmark diagnose DIRECTORY`
 ```sh
 python3 -m unittest discover -s relaycode/_checks
 python3 tools/package.py
-python3 dist/RelayCode-v0.50.1.zip --self-test
+python3 dist/RelayCode-v0.50.2.zip --self-test
 ```
 
 The source ZIP includes the build script, packaged tests and CI workflow. See [CHANGELOG.md](CHANGELOG.md) for changes. RelayCode is licensed under [Apache-2.0](LICENSE). Model weights and provider services have separate terms.

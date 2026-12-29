@@ -212,7 +212,7 @@ def execute(root,name,rows,args,Agent,confirm):
     folder=root/name
     if folder.is_symlink():raise ValueError("Refusing linked project")
     old=rows.get(name)
-    mixed=bool(fresh and old and (old.get("runner")!="0.50.1" or old.get("mixed_versions")))
+    mixed=bool(fresh and old and (old.get("runner")!="0.50.2" or old.get("mixed_versions")))
     if mixed:print("Continuing a previous runner's session for diagnosis only •",name)
     if not old and folder.exists():raise ValueError("Choose a fresh suite directory. Existing folder "+name)
     if old and not folder.is_dir():raise ValueError("Missing project "+name)
@@ -259,7 +259,7 @@ def execute(root,name,rows,args,Agent,confirm):
                 return
 
         if not args.bench_check and not offline:
-            rows[name]=dict(runner="0.50.1",mixed_versions=mixed,state="interrupted",stamp=before,unchanged=unchanged,
+            rows[name]=dict(runner="0.50.2",mixed_versions=mixed,state="interrupted",stamp=before,unchanged=unchanged,
                             attempts=meter.totals()[0],requests=quota.usage(team),
                             measured=meter.totals()[1],tokens=meter.totals()[2],
                             seconds=(old or {}).get("seconds",0))
@@ -288,7 +288,7 @@ def execute(root,name,rows,args,Agent,confirm):
                 print("No eligible provider routes. Check your free provider configuration.")
         files=snapshot(folder)
         attempts,measured,tokens=meter.totals()
-        row=dict(runner="0.50.1",mixed_versions=mixed,state=team.g.get("state","unavailable"),attempts=attempts,requests=quota.usage(team),
+        row=dict(runner="0.50.2",mixed_versions=mixed,state=team.g.get("state","unavailable"),attempts=attempts,requests=quota.usage(team),
                  measured=measured,tokens=tokens,stamp=trials.stamp(files),unchanged=unchanged,
                  readme=bool(files.get("README.md",b"").strip()),review_issues=team.g.get("audit",{}).get("issues"),
                  seconds=round((old or {}).get("seconds",0)+time.monotonic()-started,2))

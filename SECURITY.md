@@ -23,3 +23,9 @@ Share a minimal reproduction privately with the maintainer. Include the version,
 ## Preview verification
 
 Use `--self-test` for local scripted checks. A live `/probe` sends a fixed prompt to the selected routes and consumes quota. A passing probe does not verify code quality, tool use or account billing. Old Google environment variables are ignored for routing. Remove unused credentials from the launch environment.
+
+## Saved credentials
+
+RelayCode stores each saved key and its enabled state in a native credential store under org.relaycode.cli.PROVIDER. Treat the OS account as the trust boundary. Other applications and generated code running as the same user may have access to that store. Keep credentials out of tasks, shell arguments, logs and screenshots. Use a separate low-privilege account for untrusted projects.
+
+The setup prompt refuses to read a key if input cannot be hidden. Saved keys are loaded in process memory and are not exported to child environments. Use --no-keyring to bypass storage. Environment overrides remain active until unset. Logout only removes RelayCode entries on this device. Revoke leaked credentials at each provider.
